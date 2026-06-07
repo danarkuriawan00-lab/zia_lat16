@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Asesmen SDN 1 Gondang</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #0284c7;
+            --secondary-blue: #3b82f6;
+            --accent-green: #10b981;
+            --bg-gray: #f8fafc;
+        }
+
+        body {
+            background-color: #0f172a;
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* Ambient glowing background decoration */
+        .bg-glow {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+            top: -10%;
+            left: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow-right {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, rgba(0, 0, 0, 0) 70%);
+            bottom: -10%;
+            right: -10%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            max-height: 850px;
+            background-color: #ffffff;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (min-width: 640px) {
+            .app-container {
+                height: 92vh;
+                border-radius: 28px;
+            }
+        }
+
+        .font-sahabat {
+            font-family: 'Montserrat', sans-serif;
+            letter-spacing: 0.12em;
+            background: linear-gradient(to bottom, #0f172a, #334155);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.1));
+        }
+
+        .btn-masuk {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-masuk:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px -5px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-nav {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #0369a1 100%);
+            border-radius: 14px;
+            color: white;
+            padding: 14px 22px;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px -4px rgba(2, 132, 199, 0.3);
+        }
+
+        .option-item {
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #e2e8f0;
+            background-color: #ffffff;
+        }
+
+        .option-item:hover {
+            border-color: #cbd5e1;
+            background-color: #f8fafc;
+            transform: scale(1.01);
+        }
+
+        .selected-option {
+            background-color: #eff6ff !important;
+            border-color: #3b82f6 !important;
+            box-shadow: 0 4px 12px -2px rgba(59, 130, 246, 0.15);
+        }
+
+        #loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            color: white;
+        }
+
+        .input-field {
+            background-color: #f8fafc;
+            color: #1e293b;
+            text-align: center;
+            font-weight: 600;
+            padding: 16px;
+            border-radius: 14px;
+            width: 100%;
+            border: 2px solid #e2e8f0;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary-blue);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 24px;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Question Slide transition animation */
+        .slide-in {
+            animation: slideIn 0.25s ease-out;
+        }
+
+        @keyframes slideIn {
+            0% { transform: translateX(12px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Custom Scrollbar for app container */
+        .app-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .app-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .app-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+<div class="bg-glow-right"></div>
+
+<div class="app-container p-6" id="app">
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent mb-4"></div>
+        <p class="font-bold text-lg" id="loading-text">Memproses Data...</p>
+    </div>
+
+    <!-- Top Action Bar (Mute Toggle) -->
+    <div class="flex justify-end items-center absolute top-4 right-4 z-20">
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2.5 rounded-full transition-all flex items-center justify-center shadow-sm active:scale-95" title="Mute/Unmute">
+            <svg id="sound-icon-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+            </svg>
+            <svg id="sound-icon-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zm12.95 2.121l-3.536-3.536m0 0L11.464 10m3.536 3.536L18.536 10M15 13.536l-3.536 3.536"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="flex flex-col items-center justify-center h-full my-auto py-4">
+        <div class="mb-6 animate-bounce">
+            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiUAgnz3M-C0b4aP4NCccOVpRTBjimetBgZhyphenhyphenkGcMIcG3YY7RhacnjOZFFonylLQGbQ0LQHR7n4cOk7XN8mDb9YmRrXgJi5q7yZCEEKpQ4CYuB9WaZLCNw35_qVPvcRTizOMvZXsYVqmAOSfxDv9bUmpB9z_-2G3ecR_C1CONgsQ5-5U5NA2B9rpU4zfJnZ/w200-h200/sdn%20gng%201.png" alt="Logo SDN 1 Gondang" class="w-28 h-28 object-contain">
+        </div>
+
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-800 leading-tight uppercase">Selamat Datang</h1>
+            <h2 class="text-5xl font-black mb-3 font-sahabat uppercase tracking-wide">Sahabat</h2>
+            <p class="text-[10px] text-slate-500 font-bold tracking-widest uppercase px-4 leading-relaxed">
+                Sistem Asesmen Hasil Amanah Berprestasi Akurat & Terpercaya
+            </p>
+        </div>
+
+        <div class="w-full space-y-4">
+            <div>
+                <label class="block text-left text-xs font-bold text-slate-500 mb-1.5 uppercase ml-1">Nama Lengkap</label>
+                <input type="text" id="name" placeholder="NAMA LENGKAP SISWA" class="input-field uppercase">
+            </div>
+            <div>
+                <label class="block text-left text-xs font-bold text-slate-500 mb-1.5 uppercase ml-1">Nomor Absen</label>
+                <input type="number" id="absen" placeholder="CONTOH: 14" class="input-field">
+            </div>
+            <button onclick="startExam()" class="w-full py-4 mt-4 rounded-xl btn-masuk text-white font-bold text-lg shadow-lg uppercase tracking-wide active:scale-[0.98]">
+                Mulai Ujian
+            </button>
+        </div>
+        
+        <div class="mt-8 text-center">
+            <p class="text-[10px] text-slate-400 font-semibold uppercase">SDN 1 GONDANG - NGANJUK</p>
+        </div>
+    </div>
+
+    <!-- Exam Screen -->
+    <div id="exam-screen" class="hidden flex flex-col h-full">
+        <!-- Progress Bar & Top Navigation Info -->
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-4">
+            <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="flex justify-between items-center mb-4">
+            <span class="bg-blue-600 text-white px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                Soal <span id="current-number">1</span> / <span id="total-questions">0</span>
+            </span>
+            
+            <div class="flex items-center gap-2">
+                <!-- Palette Icon Button to Toggle Grid -->
+                <button onclick="toggleGridModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition-all shadow-sm active:scale-90" title="Navigasi Soal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                </button>
+                <div class="bg-slate-100 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4 text-slate-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span id="timer" class="text-slate-700 font-mono font-bold text-xs">00:00</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Active Question Container -->
+        <div class="flex-grow flex flex-col justify-between overflow-y-auto pr-1">
+            <div id="question-wrapper" class="slide-in">
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-5 mb-5 border-l-4 border-blue-500 shadow-sm">
+                    <p id="question-text" class="text-base font-bold text-slate-800 leading-relaxed">Memuat...</p>
+                </div>
+                <div id="options-container" class="space-y-3 mb-4"></div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100 pb-2 gap-3">
+            <button onclick="prevQuestion()" id="prev-btn" class="btn-nav flex-1 opacity-50 active:scale-[0.97]" disabled>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                KEMBALI
+            </button>
+            <button onclick="handleNext()" class="btn-nav flex-1 active:scale-[0.97]" id="next-btn">
+                LANJUT
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ALERT/NOTIFICATION MODAL -->
+<div id="alert-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <h3 id="alert-title" class="text-lg font-bold text-slate-800 mb-1">Informasi</h3>
+        <p id="alert-message" class="text-sm text-slate-500 mb-5 leading-relaxed">Pesan pemberitahuan.</p>
+        <button onclick="hideAlert()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-sm tracking-wide transition-all uppercase active:scale-[0.97]">
+            Mengerti
+        </button>
+    </div>
+</div>
+
+<!-- EXAM CONFIRMATION MODAL -->
+<div id="confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800 mb-1">Kirim Jawaban?</h3>
+        <p id="confirm-warning-text" class="text-sm text-slate-500 mb-5 leading-relaxed">Pastikan semua pertanyaan sudah terisi dengan teliti.</p>
+        <div class="flex gap-3">
+            <button onclick="hideConfirm()" class="flex-1 py-3 border border-slate-200 rounded-xl font-bold text-sm text-slate-500 hover:bg-slate-50 transition-all uppercase active:scale-[0.97]">Batal</button>
+            <button onclick="finishExam()" class="flex-1 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm transition-all uppercase shadow-md shadow-emerald-100 active:scale-[0.97]">Kirim</button>
+        </div>
+    </div>
+</div>
+
+<!-- QUESTION NAVIGATOR GRID MODAL -->
+<div id="grid-modal" class="modal-overlay">
+    <div class="modal-content max-w-[420px] !p-5">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-base font-bold text-slate-800">Peta Navigasi Soal</h3>
+            <button onclick="toggleGridModal()" class="text-slate-400 hover:text-slate-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="grid grid-cols-5 gap-2 max-h-[280px] overflow-y-auto p-1 text-xs" id="grid-box-container">
+            <!-- Dynamically populated buttons -->
+        </div>
+        <div class="flex justify-between items-center mt-4 pt-3 border-t border-slate-100 text-[10px] text-slate-400 font-medium">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-blue-100 border border-blue-400 block"></span> Terisi</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-slate-50 border border-slate-200 block"></span> Belum</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-md bg-slate-800 block"></span> Aktif</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // URL Google Apps Script Anda
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbz1sq6Ks2rC3lIdcA3i9TRLPebUdny0st73zmcZXI7HVVSZ63hxJWsz3_rVOH3L0gdO/exec'; 
+
+const questions = [
+  // Indikator 1: Bagian tubuh untuk melangkah, mengayun, dan sikap awal berjalan
+  { 
+    id: 1, 
+    text: "Bagian tubuh utama yang kita gunakan untuk melangkah ke depan saat berjalan adalah...", 
+    options: [{id:'A', text:'Tangan'}, {id:'B', text:'Kaki'}, {id:'C', text:'Kepala'}, {id:'D', text:'Bahu'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 2, 
+    text: "Saat melakukan gerakan berjalan, posisi awal badan yang benar adalah...", 
+    options: [{id:'A', text:'Membungkuk'}, {id:'B', text:'Berdiri tegak'}, {id:'C', text:'Meliuk ke samping'}, {id:'D', text:'Jongkok'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 3, 
+    text: "Anggota tubuh yang diayunkan secara bergantian untuk menyelaraskan keseimbangan saat berjalan adalah...", 
+    options: [{id:'A', text:'Kaki'}, {id:'B', text:'Lengan/Tangan'}, {id:'C', text:'Pinggul'}, {id:'D', text:'Leher'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 4, 
+    text: "Ketika kaki kanan melangkah ke depan dalam jalan santai, maka lengan yang mengayun ke depan adalah...", 
+    options: [{id:'A', text:'Lengan kanan'}, {id:'B', text:'Lengan kiri'}, {id:'C', text:'Kedua lengan bersamaan'}, {id:'D', text:'Tidak ada yang mengayun'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 2: Fungsi musik dalam senam irama
+  { 
+    id: 5, 
+    text: "Senam irama adalah senam yang gerakannya diiringi oleh...", 
+    options: [{id:'A', text:'Tepuk tangan saja'}, {id:'B', text:'Hitungan atau musik'}, {id:'C', text:'Peluit panjang'}, {id:'D', text:'Suara teriakan'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 6, 
+    text: "Musik dalam senam irama berfungsi sebagai panduan untuk...", 
+    options: [{id:'A', text:'Menentukan pemenang senam'}, {id:'B', text:'Menyerasikan/menyelaraskan gerakan dengan ketukan'}, {id:'C', text:'Membuat suasana menjadi tegang'}, {id:'D', text:'Mempercepat selesainya senam'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 7, 
+    text: "Jika musik dalam senam irama bertempo cepat, maka gerakan tubuh kita sebaiknya...", 
+    options: [{id:'A', text:'Menjadi lebih lambat'}, {id:'B', text:'Tetap diam tidak bergerak'}, {id:'C', text:'Menyesuaikan menjadi lebih cepat'}, {id:'D', text:'Berhenti melakukan gerakan'}], 
+    correct: 'C' 
+  },
+  { 
+    id: 8, 
+    text: "Mengapa senam irama yang dilakukan tanpa mengikuti ketukan musik pelaksanaannya dianggap kurang baik?", 
+    options: [{id:'A', text:'Karena gerakan akan terlihat tidak kompak dan kehilangan keindahannya'}, {id:'B', text:'Karena musik tidak memiliki pengaruh pada kesehatan tubuh'}, {id:'C', text:'Karena gerakan tanpa musik membuat tubuh lebih cepat lelah'}, {id:'D', text:'Karena pakaian senam akan terlihat tidak serasi'}], 
+    correct: 'A' 
+  },
+
+  // Indikator 3: Gerak dasar lokomotor dalam aktivitas gerak berirama
+  { 
+    id: 9, 
+    text: "Gerakan berpindah tempat dari satu titik ke titik lain dalam olahraga disebut gerak...", 
+    options: [{id:'A', text:'Non-lokomotor'}, {id:'B', text:'Lokomotor'}, {id:'C', text:'Manipulatif'}, {id:'D', text:'Statis'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 10, 
+    text: "Berikut ini yang termasuk contoh gerak dasar lokomotor dalam gerak berirama adalah...", 
+    options: [{id:'A', text:'Menekuk lutut di tempat'}, {id:'B', text:'Melangkah maju dan mundur'}, {id:'C', text:'Mengayunkan simpai sambil berdiri'}, {id:'D', text:'Memutar kepala ke kanan'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 11, 
+    text: "Saat melakukan gerak berirama, Doni melakukan variasi gerak melompat ke samping kanan dan kiri. Gerakan yang dilakukan Doni termasuk gerak lokomotor karena...", 
+    options: [{id:'A', text:'Doni mengayunkan tangannya'}, {id:'B', text:'Terjadi perpindahan posisi tubuh Doni'}, {id:'C', text:'Doni melakukan gerakan di tempat'}, {id:'D', text:'Doni menggunakan alat bantu melompat'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 12, 
+    text: "Analisislah rangkaian gerak berikut: (1) Mengayun lengan, (2) Melangkah ke samping, (3) Menekuk badan, (4) Meloncat ke depan. Manakah kombinasi nomor yang menunjukkan gerak lokomotor dalam aktivitas berirama?", 
+    options: [{id:'A', text:'(1) dan (3)'}, {id:'B', text:'(2) dan (4)'}, {id:'C', text:'(1) dan (2)'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 4: Peralatan renang dan fungsinya
+  { 
+    id: 13, 
+    text: "Alat yang digunakan untuk melindungi mata dari perihnya air kolam saat berenang adalah...", 
+    options: [{id:'A', text:'Topi renang'}, {id:'B', text:'Kacamata renang'}, {id:'C', text:'Pelampung dada'}, {id:'D', text:'Sirip selam'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 14, 
+    text: "Fungsi utama dari papan pelampung (kickboard) saat latihan renang adalah untuk membantu...", 
+    options: [{id:'A', text:'Melindungi telinga dari air'}, {id:'B', text:'Melatih gerakan kaki agar tetap mengapung'}, {id:'C', text:'Mengurangi kecepatan berenang'}, {id:'D', text:'Menyelam sampai ke dasar kolam'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 15, 
+    text: "Mengapa pemula yang baru belajar berenang sangat disarankan menggunakan ban lengan (arm bands) atau pelampung?", 
+    options: [{id:'A', text:'Agar baju renang tidak basah terkena air'}, {id:'B', text:'Untuk membantu tubuh tetap berada di permukaan air dan mencegah tenggelam'}, {id:'C', text:'Agar bisa berenang dengan gaya lumba-lumba secara instan'}, {id:'D', text:'Untuk memperindah penampilan saat berada di kolam renang'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 16, 
+    text: "Perhatikan fungsi berikut: \"Mencegah rambut mengganggu pandangan dan menjaga kebersihan air kolam dari rontokan rambut\". Alat renang yang sesuai dengan fungsi tersebut adalah...", 
+    options: [{id:'A', text:'Kacamata renang'}, {id:'B', text:'Penutup telinga'}, {id:'C', text:'Topi renang (swimming cap)'}, {id:'D', text:'Baju selam'}], 
+    correct: 'C' 
+  },
+
+  // Indikator 5: Aktivitas di dalam kolam
+  { 
+    id: 17, 
+    text: "Aktivitas pengenalan air yang paling aman dilakukan bagi pemula di dalam kolam renang adalah...", 
+    options: [{id:'A', text:'Melompat dari papan loncat tinggi'}, {id:'B', text:'Berjalan-jalan di tepi kolam yang dangkal'}, {id:'C', text:'Menyelam di kolam yang dalam'}, {id:'D', text:'Melakukan renang gaya dada secepatnya'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 18, 
+    text: "Saat melakukan aktivitas memasukkan kepala ke dalam air (menahan napas), cara membuang napas yang benar adalah...", 
+    options: [{id:'A', text:'Dibuang perlahan di dalam air melalui hidung/mulut'}, {id:'B', text:'Dihirup dalam-dalam saat kepala masih di dalam air'}, {id:'C', text:'Ditahan terus sampai naik ke daratan'}, {id:'D', text:'Dibuang setelah tubuh berganti pakaian'}], 
+    correct: 'A' 
+  },
+  { 
+    id: 19, 
+    text: "Aktivitas saling mencipratkan air ke wajah teman pada latihan dasar perwujudan dari...", 
+    options: [{id:'A', text:'Melatih keberanian dan membiasakan mata menghadapi percikan air'}, {id:'B', text:'Mengajak teman untuk bertengkar di dalam kolam'}, {id:'C', text:'Mempercepat pengosongan air di dalam kolam renang'}, {id:'D', text:'Cara cepat untuk membersihkan lantai kolam'}], 
+    correct: 'A' 
+  },
+  { 
+    id: 20, 
+    text: "Jika kamu melihat seorang teman mengalami kesulitan bernapas dan mulai panik di kolam dangkal, aktivitas pertolongan pertama yang paling tepat dan aman adalah...", 
+    options: [{id:'A', text:'Membiarkannya karena dia sedang bercanda'}, {id:'B', text:'Ikut melompat ke kolam dalam untuk mencari bantuan'}, {id:'C', text:'Mengulurkan galah/pelampung atau menariknya segera ke tepi kolam'}, {id:'D', text:'Memanggil penjaga kolam tanpa melakukan tindakan apa pun'}], 
+    correct: 'C' 
+  },
+
+  // Indikator 6: Sikap tubuh dalam keadaan diam (telentang, telungkup, duduk)
+  { 
+    id: 21, 
+    text: "Posisi tubuh diam dengan bagian punggung menempel pada lantai dan wajah menghadap lurus ke langit-langit dinamakan sikap...", 
+    options: [{id:'A', text:'Telungkup'}, {id:'B', text:'Telentang'}, {id:'C', text:'Miring'}, {id:'D', text:'Duduk bersila'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 22, 
+    text: "Sikap tubuh diam di mana bagian dada dan perut menempel pada matras/lantai disebut...", 
+    options: [{id:'A', text:'Telentang'}, {id:'B', text:'Telungkup'}, {id:'C', text:'Duduk selonjor'}, {id:'D', text:'Berdiri tegak'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 23, 
+    text: "Pada gerakan duduk selonjor, posisi kedua kaki yang benar adalah...", 
+    options: [{id:'A', text:'Ditekuk membentuk sudut siku-siku'}, {id:'B', text:'Diluruskan rapat ke depan di atas lantai'}, {id:'C', text:'Dibuka lebar-lebar ke samping kanan dan kiri'}, {id:'D', text:'Diangkat tinggi-tinggi ke atas udara'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 24, 
+    text: "Sikap tubuh diam (statis) seperti telentang dengan mengangkat kedua kaki lurus ke atas berpasangan melatih otot bagian...", 
+    options: [{id:'A', text:'Leher dan kepala'}, {id:'B', text:'Perut dan pinggang'}, {id:'C', text:'Pergelangan tangan'}, {id:'D', text:'Jari kaki'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 7: Sikap tubuh dalam keadaan bergerak berjalan di atas balok titian
+  { 
+    id: 25, 
+    text: "Tujuan utama dari latihan berjalan di atas balok titian adalah untuk melatih...", 
+    options: [{id:'A', text:'Kecepatan berlari'}, {id:'B', text:'Keseimbangan tubuh'}, {id:'C', text:'Kekuatan otot dada'}, {id:'D', text:'Kelenturan jari tangan'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 26, 
+    text: "Saat berjalan di atas balok titian, pandangan mata kita sebaiknya diarahkan ke...", 
+    options: [{id:'A', text:'Atas melihat awan'}, {id:'B', text:'Samping kanan dan kiri melihat penonton'}, {id:'C', text:'Depan fokus ke jalur balok titian'}, {id:'D', text:'Belakang melihat tumit kaki sendiri'}], 
+    correct: 'C' 
+  },
+  { 
+    id: 27, 
+    text: "Agar posisi tubuh tidak mudah jatuh atau oleng saat berjalan di atas balok titian, posisi kedua tangan yang paling baik adalah...", 
+    options: [{id:'A', text:'Dimasukkan ke dalam saku celana'}, {id:'B', text:'Direntangkan lurus ke samping'}, {id:'C', text:'Ditekuk di depan dada'}, {id:'D', text:'Memegang pinggang erat-erat'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 28, 
+    text: "Mengapa melangkah terlalu lebar dan terburu-buru sangat tidak disarankan ketika berjalan di atas balok titian?", 
+    options: [{id:'A', text:'Karena dapat mematahkan balok titian dengan cepat'}, {id:'B', text:'Karena dapat menggeser titik berat tubuh sehingga keseimbangan hilang dan mudah terjatuh'}, {id:'C', text:'Karena membuat jarak balok titian menjadi terasa semakin panjang'}, {id:'D', text:'Karena membuat sepatu yang digunakan menjadi cepat rusak'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 8: Alat-alat kebersihan di sekolah
+  { 
+    id: 29, 
+    text: "Alat kebersihan di sekolah yang digunakan untuk mengumpulkan sampah-sampah kering di lantai kelas adalah...", 
+    options: [{id:'A', text:'Kemoceng'}, {id:'B', text:'Sapu ijuk'}, {id:'C', text:'Pembersih kaca'}, {id:'D', text:'Sapu lidi'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 30, 
+    text: "Di halaman sekolah terdapat banyak daun kering yang gugur. Alat yang paling tepat untuk membersihkannya adalah...", 
+    options: [{id:'A', text:'Sapu ijuk'}, {id:'B', text:'Sapu lidi'}, {id:'C', text:'Kemoceng'}, {id:'D', text:'Pembersih kaca (wiper)'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 31, 
+    text: "Perhatikan benda berikut: (1) Meja guru, (2) Kaca jendela, (3) Papan tulis. Alat kebersihan bernama kemoceng sangat cocok digunakan untuk membersihkan debu pada nomor...", 
+    options: [{id:'A', text:'(1) dan (2) saja'}, {id:'B', text:'(1) dan (3) saja'}, {id:'C', text:'(1), (2), dan (3)'}, {id:'D', text:'Tidak ada yang cocok'}], 
+    correct: 'C' 
+  },
+  { 
+    id: 32, 
+    text: "Roni ingin membersihkan air yang menggenang di kaca jendela setelah terkena hujan deras. Alat kebersihan sekolah yang paling tepat dipilih Roni adalah...", 
+    options: [{id:'A', text:'Sapu ijuk'}, {id:'B', text:'Kain pel katun'}, {id:'C', text:'Pembersih kaca (wiper)'}, {id:'D', text:'Sapu lidi'}], 
+    correct: 'C' 
+  },
+  { 
+    id: 33, 
+    text: "Manakah pasangan alat kebersihan dan tempat penggunaan yang paling tepat di area sekolah?", 
+    options: [{id:'A', text:'Sapu lidi -> Membersihkan papan tulis kelas'}, {id:'B', text:'Tempat sampah -> Menampung limbah rautan pensil dan bungkus makanan'}, {id:'C', text:'Kemoceng -> Membersihkan selokan sekolah'}, {id:'D', text:'Pembersih kaca -> Menyapu halaman beralas tanah'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 9: Cara menjaga kebersihan tempat tidur
+  { 
+    id: 34, 
+    text: "Menjaga kebersihan tempat tidur merupakan salah satu tanggung jawab kita di...", 
+    options: [{id:'A', text:'Sekolah'}, {id:'B', text:'Rumah'}, {id:'C', text:'Tempat bermain'}, {id:'D', text:'Jalan raya'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 35, 
+    text: "Kegiatan yang harus segera kita lakukan sesaat setelah bangun tidur di pagi hari adalah...", 
+    options: [{id:'A', text:'Langsung pergi bermain ke rumah teman'}, {id:'B', text:'Merapikan selimut dan membersihkan kasur'}, {id:'C', text:'Menonton televisi sambil makan camilan'}, {id:'D', text:'Membiarkan bantal berserakan di lantai'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 36, 
+    text: "Mengapa seprei dan sarung bantal di tempat tidur kita harus dicuci secara rutin?", 
+    options: [{id:'A', text:'Supaya warnanya berubah menjadi lebih cerah setiap minggu'}, {id:'B', text:'Untuk menghilangkan kuman, bakteri, dan debu yang menempel agar kulit tidak gatal'}, {id:'C', text:'Agar kasur terasa lebih keras saat ditiduri'}, {id:'D', text:'Supaya ukuran tempat tidur bertambah luas'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 37, 
+    text: "Kamar tidur Susi terasa pengap, berdebu, dan selimutnya berantakan. Urutan tindakan yang paling tepat dilakukan Susi untuk menjaga kebersihan kamar tidurnya adalah...", 
+    options: [{id:'A', text:'Menutup jendela rapat-rapat, lalu tidur kembali'}, {id:'B', text:'Membuka jendela agar udara berganti, merapikan kasur, lalu menyapu lantai kamar'}, {id:'C', text:'Menyemprotkan minyak wangi yang banyak tanpa merapikan tempat tidur'}, {id:'D', text:'Membuang selimut yang kotor ke bawah kolong tempat tidur'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 10: Cara menjaga kebersihan tempat bermain
+  { 
+    id: 38, 
+    text: "Contoh tindakan yang merusak kebersihan tempat bermain anak-anak adalah...", 
+    options: [{id:'A', text:'Membuang kemasan es krim ke dalam tempat sampah'}, {id:'B', text:'Mencoret-coret dinding perosotan dengan spidol atau cat'}, {id:'C', text:'Menyapu daun kering yang ada di sekitar ayunan'}, {id:'D', text:'Mengumpulkan botol plastik bekas setelah bermain'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 39, 
+    text: "Setelah selesai melakukan piknik dan bermain bersama teman-teman di taman kota, sisa makanan sebaiknya...", 
+    options: [{id:'A', text:'Ditinggalkan begitu saja di atas rumput taman'}, {id:'B', text:'Dikumpulkan dimasukkan kantong plastik lalu dibuang ke tempat sampah'}, {id:'C', text:'Disembunyikan di balik semak-semak taman'}, {id:'D', text:'Dihanyutkan ke dalam kolam hias taman'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 40, 
+    text: "Mengapa menjaga tempat bermain tetap bersih dari pecahan kaca atau paku karatan sangat penting?", 
+    options: [{id:'A', text:'Agar tempat bermain terlihat sepi pengunjung'}, {id:'B', text:'Untuk mencegah terjadinya cedera atau luka pada anak-anak yang sedang bermain'}, {id:'C', text:'Agar permainan menjadi lebih menantang dan seru'}, {id:'D', text:'Supaya petugas kebersihan tidak perlu bekerja lagi'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 41, 
+    text: "Di area tempat bermain, kamu melihat tempat sampah sudah penuh hingga meluap. Sikap terbaik yang harus kamu terapkan saat ingin membuang bungkus makananmu adalah...", 
+    options: [{id:'A', text:'Tetap menumpuknya di atas tempat sampah yang penuh tersebut hingga jatuh'}, {id:'B', text:'Menyimpan bungkus plastik tersebut terlebih dahulu di tas/kantong sampai menemukan tempat sampah lain yang kosong'}, {id:'C', text:'Melemparnya ke semak-semak yang tersembunyi'}, {id:'D', text:'Menitipkannya di lantai dekat mainan ayunan'}], 
+    correct: 'B' 
+  },
+
+  // Indikator 11: Manfaat membuang sampah
+  { 
+    id: 42, 
+    text: "Salah satu manfaat utama jika kita selalu membuang sampah pada tempatnya adalah...", 
+    options: [{id:'A', text:'Lingkungan menjadi kotor dan bau'}, {id:'B', text:'Lingkungan menjadi bersih, rapi, dan sehat'}, {id:'C', text:'Mengundang banyak lalat dan tikus datang'}, {id:'D', text:'Menyebabkan selokan tersumbat air'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 43, 
+    text: "Membuang sampah padat seperti botol plastik ke dalam saluran air (selokan) dapat mendatangkan bencana berupa...", 
+    options: [{id:'A', text:'Gempa bumi'}, {id:'B', text:'Banjir saat musim hujan'}, {id:'C', text:'Gunung meletus'}, {id:'D', text:'Angin topan'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 44, 
+    text: "Jika lingkungan sekolah bebas dari sampah yang menumpuk, maka manfaat bagi proses belajar mengajar adalah...", 
+    options: [{id:'A', text:'Belajar menjadi tidak fokus karena terlalu wangi'}, {id:'B', text:'Siswa dan guru dapat belajar dengan nyaman tanpa gangguan bau busuk dan penyakit'}, {id:'C', text:'Jam istirahat sekolah menjadi diperpanjang'}, {id:'D', text:'Siswa tidak perlu belajar lagi di dalam kelas'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 45, 
+    text: "Perhatikan tabel dampak berikut! (1) Lingkungan asri dan indah dipandang, (2) Terhindar dari penyakit demam berdarah, (3) Air tanah tercemar zat beracun, (4) Menimbulkan aroma tidak sedap. Manfaat positif dari kebiasaan membuang sampah pada tempatnya ditunjukkan oleh nomor...", 
+    options: [{id:'A', text:'1 dan 2'}, {id:'B', text:'3 dan 4'}, {id:'C', text:'1 dan 3'}, {id:'D', text:'2 dan 4'}], 
+    correct: 'A' 
+  },
+
+  // Indikator 12: Cara menjaga kebersihan di rumah
+  { 
+    id: 46, 
+    text: "Kegiatan harian yang dilakukan untuk menjaga kebersihan lantai rumah dari debu adalah...", 
+    options: [{id:'A', text:'Mengecat dinding rumah'}, {id:'B', text:'Menyapu dan mengepel lantai'}, {id:'C', text:'Mengganti gorden jendela'}, {id:'D', text:'Memperbaiki atap yang bocor'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 47, 
+    text: "Bagian rumah yang digunakan untuk memasak harus dibersihkan setiap hari agar tidak berminyak dan kotor. Bagian rumah ini dinamakan...", 
+    options: [{id:'A', text:'Ruang tamu'}, {id:'B', text:'Kamar mandi'}, {id:'C', text:'Dapur'}, {id:'D', text:'Gudang'}], 
+    correct: 'C' 
+  },
+  { 
+    id: 48, 
+    text: "Untuk mencegah sarang nyamuk Aedes aegypti (penyebab demam berdarah) di rumah, tindakan menjaga kebersihan yang wajib dilakukan adalah...", 
+    options: [{id:'A', text:'Membakar semua cucian baju di lemari'}, {id:'B', text:'Menguras dan membersihkan bak mandi secara rutin seminggu sekali'}, {id:'C', text:'Menutup rapat pintu ruang tamu sepanjang hari'}, {id:'D', text:'Menyapu halaman rumah hanya sebulan sekali'}], 
+    correct: 'B' 
+  },
+  { 
+    id: 49, 
+    text: "Mengapa sampah dapur (seperti sisa sayuran dan lauk pauk) di rumah harus dibuang ke luar rumah setiap hari?", 
+    options: [{id:'A', text:'Agar tidak membusuk di dalam rumah dan menimbulkan bau menyengat serta lalat'}, {id:'B', text:'Supaya tempat sampah di dalam rumah selalu terlihat baru'}, {id:'C', text:'Karena sampah dapur bisa berubah menjadi batu jika disimpan lama'}, {id:'D', text:'Agar tidak ketahuan oleh anggota keluarga yang lain'}], 
+    correct: 'A' 
+  },
+  { 
+    id: 50, 
+    text: "Di rumah keluarga Pak Budi, setiap anggota keluarga memiliki jadwal kerja bakti mandiri. Manakah pembagian tugas menjaga kebersihan rumah di bawah ini yang paling efisien?", 
+    options: [{id:'A', text:'Ibu memasak, Ayah membersihkan selokan, Anak merapikan mainannya sendiri'}, {id:'B', text:'Semua anggota keluarga hanya membersihkan ruang tamu bersamaan sepanjang hari'}, {id:'C', text:'Anak kecil ditugaskan memotong rumput dengan sabit yang tajam'}, {id:'D', text:'Ayah tidur, sedangkan Ibu dan Anak membersihkan seluruh bagian rumah'}], 
+    correct: 'A' 
+  }
+];
+    let currentQuestionIndex = 0;
+    let userAnswers = {};
+    let userData = { name: '', absen: '' };
+    let startTime;
+    let timerInterval;
+    let isSoundMuted = false;
+
+    // PROCEDURAL AUDIO SYNTH UTILITY (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playBeep(type) {
+        if (isSoundMuted) return;
+        try {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'alert') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+        } catch (e) {
+            console.log("Audio API tidak didukung browser ini: ", e);
+        }
+    }
+
+    // Toggle Audio Mode
+    function toggleSound() {
+        isSoundMuted = !isSoundMuted;
+        const iconOn = document.getElementById('sound-icon-on');
+        const iconOff = document.getElementById('sound-icon-off');
+        if (isSoundMuted) {
+            iconOn.classList.add('hidden');
+            iconOff.classList.remove('hidden');
+        } else {
+            iconOn.classList.remove('hidden');
+            iconOff.classList.add('hidden');
+            playBeep('click');
+        }
+    }
+
+    // Custom Alert Utilities
+    function showAlert(title, message) {
+        playBeep('alert');
+        document.getElementById('alert-title').innerText = title;
+        document.getElementById('alert-message').innerText = message;
+        document.getElementById('alert-modal').style.display = 'flex';
+    }
+
+    // Hide Alert
+    function hideAlert() {
+        playBeep('click');
+        document.getElementById('alert-modal').style.display = 'none';
+    }
+
+    // Toggle Grid Navigator Modal
+    function toggleGridModal() {
+        playBeep('click');
+        const gridModal = document.getElementById('grid-modal');
+        if (gridModal.style.display === 'flex') {
+            gridModal.style.display = 'none';
+        } else {
+            renderGridPalette();
+            gridModal.style.display = 'flex';
+        }
+    }
+
+    // Populate Navigation Grid Numbers
+    function renderGridPalette() {
+        const container = document.getElementById('grid-box-container');
+        container.innerHTML = '';
+        
+        questions.forEach((q, idx) => {
+            const btn = document.createElement('button');
+            const isSelected = userAnswers[idx] !== undefined;
+            const isActive = currentQuestionIndex === idx;
+
+            btn.innerText = idx + 1;
+            
+            let btnClass = "py-3 rounded-xl font-bold text-center transition-all active:scale-90 ";
+            if (isActive) {
+                btnClass += "bg-slate-800 text-white shadow-md ring-2 ring-slate-400";
+            } else if (isSelected) {
+                btnClass += "bg-blue-100 text-blue-700 border border-blue-300 hover:bg-blue-200";
+            } else {
+                btnClass += "bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100";
+            }
+
+            btn.className = btnClass;
+            btn.onclick = () => {
+                jumpToQuestion(idx);
+                toggleGridModal();
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function jumpToQuestion(index) {
+        playBeep('click');
+        currentQuestionIndex = index;
+        renderQuestion();
+    }
+
+    function startExam() {
+        userData.name = document.getElementById('name').value.trim();
+        userData.absen = document.getElementById('absen').value.trim();
+
+        if (!userData.name || !userData.absen) {
+            showAlert("Isi Identitas", "Harap isi nama lengkap dan nomor absen dengan benar!");
+            return;
+        }
+
+        playBeep('success');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('exam-screen').classList.remove('hidden');
+        document.getElementById('total-questions').innerText = questions.length;
+        
+        startTime = new Date();
+        timerInterval = setInterval(updateTimer, 1000);
+        renderQuestion();
+    }
+
+    function updateTimer() {
+        const diff = Math.floor((new Date() - startTime) / 1000);
+        const m = Math.floor(diff / 60).toString().padStart(2, '0');
+        const s = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+        const q = questions[currentQuestionIndex];
+        document.getElementById('current-number').innerText = currentQuestionIndex + 1;
+        document.getElementById('question-text').innerText = q.text;
+        document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+
+        // Smooth slide-in transition
+        const qWrapper = document.getElementById('question-wrapper');
+        qWrapper.classList.remove('slide-in');
+        void qWrapper.offsetWidth; // Force Reflow
+        qWrapper.classList.add('slide-in');
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const isSelected = userAnswers[currentQuestionIndex] === opt.id;
+            const div = document.createElement('div');
+            div.className = `option-item p-4 rounded-xl font-medium flex items-center shadow-sm active:scale-[0.98] ${isSelected ? 'selected-option' : ''}`;
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full flex items-center justify-center mr-3 text-xs font-bold transition-all ${isSelected ? 'bg-blue-600 text-white scale-110' : 'bg-slate-100 text-slate-500'}">
+                    ${opt.id}
+                </div>
+                <span class="text-sm text-slate-700 font-semibold leading-relaxed">${opt.text}</span>
+            `;
+            div.onclick = () => { 
+                playBeep('click');
+                userAnswers[currentQuestionIndex] = opt.id; 
+                renderQuestion(); 
+            };
+            container.appendChild(div);
+        });
+
+        document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+        document.getElementById('prev-btn').style.opacity = currentQuestionIndex === 0 ? '0.5' : '1';
+        
+        const nextBtn = document.getElementById('next-btn');
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.innerHTML = `SELESAI <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>`;
+            nextBtn.classList.add('bg-gradient-to-r', 'from-emerald-600', 'to-teal-600');
+        } else {
+            nextBtn.innerHTML = `LANJUT <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>`;
+            nextBtn.classList.remove('bg-gradient-to-r', 'from-emerald-600', 'to-teal-600');
+        }
+    }
+
+    function handleNext() {
+        playBeep('click');
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            renderQuestion();
+        } else {
+            // Count completed questions
+            const answeredCount = Object.keys(userAnswers).length;
+            const warningText = document.getElementById('confirm-warning-text');
+            
+            if (answeredCount < questions.length) {
+                warningText.innerHTML = `<span class="text-rose-500 font-bold">Perhatian:</span> Kamu baru menjawab <b>${answeredCount}</b> dari <b>${questions.length}</b> soal. Pastikan semua soal terisi!`;
+            } else {
+                warningText.innerHTML = "Luar biasa! Semua pertanyaan sudah kamu jawab. Tekan KIRIM untuk mengumpulkan.";
+            }
+            
+            document.getElementById('confirm-modal').style.display = 'flex';
+        }
+    }
+
+    function prevQuestion() {
+        playBeep('click');
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            renderQuestion();
+        }
+    }
+
+    function hideConfirm() { 
+        playBeep('click');
+        document.getElementById('confirm-modal').style.display = 'none'; 
+    }
+
+    async function finishExam() {
+        hideConfirm();
+        clearInterval(timerInterval);
+        document.getElementById('loading-text').innerText = "Mengirim Nilai Anda...";
+        document.getElementById('loading-overlay').style.display = 'flex';
+
+        let correct = 0;
+        questions.forEach((q, i) => { if (userAnswers[i] === q.correct) correct++; });
+        const score = Math.round((correct / questions.length) * 100);
+
+        const payload = new URLSearchParams();
+        payload.append('timestamp', new Date().toLocaleString());
+        payload.append('nama', userData.name);
+        payload.append('absen', userData.absen);
+        payload.append('skor', score);
+        payload.append('durasi', document.getElementById('timer').innerText);
+
+        try {
+            await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: payload });
+            showResult(score, correct);
+        } catch (e) {
+            // Safe fallback in case of no internet/connection blocks
+            showResult(score, correct);
+        } finally {
+            document.getElementById('loading-overlay').style.display = 'none';
+        }
+    }
+
+    function showResult(score, correct) {
+        playBeep('success');
+        document.getElementById('exam-screen').innerHTML = `
+            <div class="flex flex-col items-center justify-center text-center h-full py-4 animate-fade-in my-auto overflow-y-auto">
+                <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mb-4 border border-emerald-100 shadow-inner">
+                    <svg class="w-8 h-8 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h1 class="text-xl font-black text-slate-800 mb-0.5 tracking-wide">UJIAN SELESAI</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase mb-4">${userData.name} • Absen ${userData.absen}</p>
+                
+                <div class="relative flex items-center justify-center mb-6">
+                    <span class="absolute w-24 h-24 bg-blue-50 rounded-full -z-10 animate-ping opacity-25"></span>
+                    <div class="text-6xl font-black text-blue-600 font-sahabat filter drop-shadow-md">${score}</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 w-full mb-4">
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase mb-1">Jawaban Benar</div>
+                        <div class="text-xl font-bold text-emerald-500">${correct}</div>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        <div class="text-[10px] text-slate-400 font-bold uppercase mb-1">Jawaban Salah</div>
+                        <div class="text-xl font-bold text-rose-400">${questions.length - correct}</div>
+                    </div>
+                </div>
+
+                <div class="w-full space-y-2 mb-4">
+                    <button onclick="reviewAnswers()" class="w-full py-3.5 border-2 border-slate-200 text-slate-700 bg-white rounded-xl font-bold text-xs tracking-wider uppercase transition-all hover:bg-slate-50 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        Tinjau Jawaban (Review)
+                    </button>
+                    
+                    <button onclick="location.reload()" class="btn-nav w-full py-3.5 text-xs tracking-wider font-bold uppercase shadow-md shadow-blue-100 active:scale-[0.98]">
+                        Kembali Ke Menu Utama
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    // REVIEW MODE: Dynamic scrollable list displaying full validation of answers
+    function reviewAnswers() {
+        playBeep('click');
+        let htmlReview = `
+            <div class="flex flex-col h-full animate-fade-in text-left">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+                    <h2 class="font-bold text-slate-800 text-base">Hasil Tinjauan Jawaban</h2>
+                    <button onclick="location.reload()" class="text-xs font-bold text-blue-600 hover:underline uppercase">Selesai</button>
+                </div>
+                <div class="flex-grow overflow-y-auto space-y-4 pr-1 max-h-[580px]">
+        `;
+
+        questions.forEach((q, i) => {
+            const isCorrect = userAnswers[i] === q.correct;
+            const chosenText = q.options.find(o => o.id === userAnswers[i])?.text || '<span class="text-rose-500 font-bold italic">Belum diisi / Terlewati</span>';
+            const correctText = q.options.find(o => o.id === q.correct).text;
+
+            htmlReview += `
+                <div class="p-4 rounded-xl border ${isCorrect ? 'border-emerald-100 bg-emerald-50/50' : 'border-rose-100 bg-rose-50/50'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-bold ${isCorrect ? 'text-emerald-700 bg-emerald-100' : 'text-rose-700 bg-rose-100'} px-2.5 py-0.5 rounded-full">
+                            Soal ${i + 1}
+                        </span>
+                        <span class="text-xs font-bold ${isCorrect ? 'text-emerald-600' : 'text-rose-500'}">
+                            ${isCorrect ? 'BENAR ✓' : 'SALAH ✗'}
+                        </span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-800 leading-relaxed">${q.text}</p>
+                    <div class="text-[11px] space-y-1 mt-2 pt-2 border-t border-dashed ${isCorrect ? 'border-emerald-200' : 'border-rose-200'}">
+                        <div>
+                            <span class="text-slate-400 font-medium">Jawabanmu:</span> 
+                            <span class="${isCorrect ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}">${userAnswers[i] ? userAnswers[i] + '. ' : ''}${chosenText}</span>
+                        </div>
+                        ${!isCorrect ? `
+                        <div>
+                            <span class="text-slate-400 font-medium">Kunci Jawaban:</span> 
+                            <span class="text-emerald-700 font-bold">${q.correct}. ${correctText}</span>
+                        </div>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+
+        htmlReview += `
+                </div>
+                <button onclick="location.reload()" class="btn-nav w-full py-3.5 mt-4 text-xs tracking-wider font-bold uppercase shadow-md shadow-blue-100 active:scale-[0.98]">
+                    Selesai &amp; Kembali Utama
+                </button>
+            </div>
+        `;
+
+        document.getElementById('exam-screen').innerHTML = htmlReview;
+    }
+</script>
+</body>
+</html>
